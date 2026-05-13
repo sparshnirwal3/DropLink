@@ -51,8 +51,11 @@
                 <h2>Share this code with receiver</h2>
                 <div class="room-code" id="room-code"></div>
                 <div class="qrcode-display" id="qrcode-display" style="display:none;">
-                    <div id="qrcode"></div>
-                    <p>Scan this QR code from the receiver device</p>
+                    <a id="qrcode-link" class="qrcode-link" target="_blank" rel="noopener noreferrer">
+                        <div id="qrcode"></div>
+                    </a>
+                    <p>Scan this QR code or open the link below on the receiver device.</p>
+                    <a id="qrcode-url" class="qrcode-url" href="#" target="_blank" rel="noopener noreferrer"></a>
                 </div>
                 <button class="btn btn-small" onclick="copyCode()">📋 Copy Code</button>
                 <button class="btn btn-small" onclick="generateQRCode()">📷 Show QR Code</button>

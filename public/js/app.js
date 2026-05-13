@@ -8,10 +8,15 @@ var selectedFiles = [];
 var scannerStream = null;
 var scannerActive = false;
 var qrCodeWidget = null;
+var pendingJoinCode = null;
 
 socket.on("connect", function() {
   console.log("Connected to signaling server");
   updateStatus("Connected to server", "");
+  if (pendingJoinCode) {
+    joinRoomFromCode(pendingJoinCode);
+    pendingJoinCode = null;
+  }
 });
 
 socket.on("connect_error", function(error) {
@@ -85,16 +90,23 @@ function createRoom() {
 function generateQRCode() {
   var code = document.getElementById("room-code").textContent;
   if (!code) return;
+  var appUrl = window.location.origin + window.location.pathname + "?code=" + encodeURIComponent(code);
   var container = document.getElementById("qrcode");
+  var qrLink = document.getElementById("qrcode-link");
+  var qrUrl = document.getElementById("qrcode-url");
+
   container.innerHTML = "";
   qrCodeWidget = new QRCode(container, {
-    text: code,
+    text: appUrl,
     width: 220,
     height: 220,
     colorDark: "#ffffff",
     colorLight: "#12122a",
     correctLevel: QRCode.CorrectLevel.H
   });
+  qrLink.href = appUrl;
+  qrUrl.href = appUrl;
+  qrUrl.textContent = appUrl;
   document.getElementById("qrcode-display").style.display = "flex";
 }
 
@@ -132,6 +144,19 @@ function stopScanner() {
   }
 }
 
+function normalizeRoomCode(input) {
+  if (!input) return "";
+  input = input.trim();
+  try {
+    var url = new URL(input);
+    var queryCode = url.searchParams.get("code");
+    if (queryCode) return queryCode.trim().toLowerCase();
+  } catch (e) {
+    // not a URL
+  }
+  return input.toLowerCase();
+}
+
 function scanFrame() {
   if (!scannerActive) return;
   var video = document.getElementById("scanner-video");
@@ -146,10 +171,14 @@ function scanFrame() {
     var imageData = context.getImageData(0, 0, canvas.width, canvas.height);
     var code = jsQR(imageData.data, imageData.width, imageData.height);
     if (code && code.data) {
-      stopScanner();
-      document.getElementById("code-input").value = code.data.trim();
-      joinRoom();
-      return;
+      var roomCode = normalizeRoomCode(code.data);
+      if (roomCode) {
+        stopScanner();
+        document.getElementById("code-input").value = roomCode;
+        joinRoomFromCode(roomCode);
+        return;
+      }
+      status.textContent = "QR code not recognized. Please scan a valid DropLink code.";
     }
   }
 
@@ -164,6 +193,27 @@ function showJoinScreen() {
   }, 100);
 }
 
+function joinRoomFromCode(code) {
+  if (!code) return;
+  document.getElementById("code-input").value = code;
+  document.getElementById("join-error").textContent = "";
+  updateStatus("Connecting...", "");
+
+  if (socket.connected) {
+    socket.emit("join-room", code, function(response) {
+      if (response.success) {
+        updateStatus("Connected! Establishing secure P2P tunnel...", "");
+      } else {
+        document.getElementById("join-error").textContent = response.error;
+        updateStatus("Connection failed", "error");
+      }
+    });
+  } else {
+    pendingJoinCode = code;
+    updateStatus("Waiting for server connection...", "");
+  }
+}
+
 function joinRoom() {
   var code = document.getElementById("code-input").value.trim().toLowerCase();
   if (!code) {
@@ -171,17 +221,7 @@ function joinRoom() {
     return;
   }
 
-  document.getElementById("join-error").textContent = "";
-  updateStatus("Connecting...", "");
-
-  socket.emit("join-room", code, function(response) {
-    if (response.success) {
-      updateStatus("Connected! Establishing secure P2P tunnel...", "");
-    } else {
-      document.getElementById("join-error").textContent = response.error;
-      updateStatus("Connection failed", "error");
-    }
-  });
+  joinRoomFromCode(code);
 }
 
 function copyCode() {
@@ -223,6 +263,14 @@ document.addEventListener("DOMContentLoaded", function() {
   document.getElementById("code-input").addEventListener("keypress", function(e) {
     if (e.key === "Enter") joinRoom();
   });
+
+  var params = new URLSearchParams(window.location.search);
+  var pageCode = params.get("code");
+  if (pageCode) {
+    document.getElementById("code-input").value = pageCode.trim().toLowerCase();
+    showJoinScreen();
+    joinRoomFromCode(pageCode.trim().toLowerCase());
+  }
 });
 
 function handleFiles(files) {
