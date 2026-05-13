@@ -1,0 +1,138 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DropLink - Secure P2P File Transfer</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🔗</span>
+                <h1>DropLink</h1>
+            </div>
+            <p class="tagline">Secure Peer-to-Peer File Transfer</p>
+            <div class="security-badge">
+                <span>🔒</span> End-to-End Encrypted | No Server Storage | Zero Knowledge
+            </div>
+        </header>
+
+        <!-- Connection Status -->
+        <div id="status-bar" class="status-bar">
+            <div class="status-dot"></div>
+            <span id="status-text">Ready to connect</span>
+        </div>
+
+        <!-- Screen 1: Choose Role -->
+        <div id="screen-home" class="screen active">
+            <div class="choice-cards">
+                <div class="card send-card" onclick="createRoom()">
+                    <div class="card-icon">📤</div>
+                    <h2>Send Files</h2>
+                    <p>Generate a code and share it with the receiver</p>
+                    <button class="btn btn-primary">Start Sending</button>
+                </div>
+                <div class="card receive-card" onclick="showJoinScreen()">
+                    <div class="card-icon">📥</div>
+                    <h2>Receive Files</h2>
+                    <p>Enter the code shared by the sender</p>
+                    <button class="btn btn-secondary">Start Receiving</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Send - Show Code -->
+        <div id="screen-send" class="screen">
+            <div class="code-display">
+                <h2>Share this code with receiver</h2>
+                <div class="room-code" id="room-code"></div>
+                <button class="btn btn-small" onclick="copyCode()">📋 Copy Code</button>
+                <p class="waiting">⏳ Waiting for receiver to connect...</p>
+            </div>
+            <button class="btn btn-back" onclick="goHome()">← Back</button>
+        </div>
+
+        <!-- Screen 3: Receive - Enter Code -->
+        <div id="screen-receive" class="screen">
+            <div class="code-input-area">
+                <h2>Enter the sender's code</h2>
+                <input type="text" id="code-input" class="code-input" 
+                    placeholder="e.g., alpha-storm-42" autocomplete="off">
+                <button class="btn btn-primary" onclick="joinRoom()">Connect</button>
+                <p id="join-error" class="error-text"></p>
+            </div>
+            <button class="btn btn-back" onclick="goHome()">← Back</button>
+        </div>
+
+        <!-- Screen 4: Connected - Transfer -->
+        <div id="screen-transfer" class="screen">
+            <div class="connected-banner">
+                <span>✅</span> Peer Connected | Secure P2P Tunnel Active
+            </div>
+
+            <!-- File Selection (Sender) -->
+            <div id="send-area" class="transfer-area">
+                <div class="drop-zone" id="drop-zone">
+                    <div class="drop-icon">📁</div>
+                    <p>Drag & Drop files here</p>
+                    <p class="drop-sub">or click to browse</p>
+                    <input type="file" id="file-input" multiple hidden>
+                </div>
+                <div id="file-list" class="file-list"></div>
+                <button id="send-btn" class="btn btn-primary btn-large" 
+                    onclick="sendFiles()" style="display:none">
+                    🚀 Send Files
+                </button>
+            </div>
+
+            <!-- Receive Area (Receiver) -->
+            <div id="receive-area" class="transfer-area" style="display:none">
+                <div class="receive-waiting">
+                    <div class="pulse-circle"></div>
+                    <p>Ready to receive files...</p>
+                </div>
+                <div id="received-files" class="file-list"></div>
+            </div>
+
+            <!-- Progress -->
+            <div id="progress-area" class="progress-area" style="display:none">
+                <div class="progress-info">
+                    <span id="progress-filename"></span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-details">
+                    <span id="progress-speed"></span>
+                    <span id="progress-size"></span>
+                </div>
+            </div>
+
+            <!-- Transfer Complete -->
+            <div id="complete-area" class="complete-area" style="display:none">
+                <div class="complete-icon">✅</div>
+                <h2>Transfer Complete!</h2>
+                <p id="complete-details"></p>
+                <button class="btn btn-primary" onclick="resetTransfer()">
+                    Send More Files
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🔒 Your files never touch our servers. Direct P2P transfer with AES-256 encryption.</p>
+        </footer>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/crypto.js"></script>
+    <script src="js/transfer.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
