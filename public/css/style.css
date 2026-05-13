@@ -199,6 +199,11 @@ body::before {
   border-radius: 8px; text-align: center; color: var(--success);
   font-size: 14px; margin-bottom: 20px;
 }
+.connected-note {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
 
 /* Drop Zone */
 .transfer-area { width: 100%; max-width: 600px; margin: 0 auto; }

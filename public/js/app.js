@@ -58,13 +58,8 @@ function showScreen(screenId) {
   document.getElementById(screenId).classList.add("active");
 
   if (screenId === "screen-transfer") {
-    if (isSender) {
-      document.getElementById("send-area").style.display = "block";
-      document.getElementById("receive-area").style.display = "none";
-    } else {
-      document.getElementById("send-area").style.display = "none";
-      document.getElementById("receive-area").style.display = "block";
-    }
+    document.getElementById("send-area").style.display = "block";
+    document.getElementById("receive-area").style.display = "block";
   }
 }
 
