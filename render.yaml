@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: droplink
+    env: node
+    plan: free
+    branch: master
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
