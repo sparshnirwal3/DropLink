@@ -5,6 +5,9 @@ var socket = io({
 });
 var isSender = false;
 var selectedFiles = [];
+var scannerStream = null;
+var scannerActive = false;
+var qrCodeWidget = null;
 
 socket.on("connect", function() {
   console.log("Connected to signaling server");
@@ -74,8 +77,83 @@ function createRoom() {
       document.getElementById("room-code").textContent = response.roomCode;
       showScreen("screen-send");
       updateStatus("Room created. Waiting for receiver...", "");
+      generateQRCode();
     }
   });
+}
+
+function generateQRCode() {
+  var code = document.getElementById("room-code").textContent;
+  if (!code) return;
+  var container = document.getElementById("qrcode");
+  container.innerHTML = "";
+  qrCodeWidget = new QRCode(container, {
+    text: code,
+    width: 220,
+    height: 220,
+    colorDark: "#ffffff",
+    colorLight: "#12122a",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  document.getElementById("qrcode-display").style.display = "flex";
+}
+
+function startScanner() {
+  if (scannerActive) return;
+  var overlay = document.getElementById("scanner-overlay");
+  var status = document.getElementById("scanner-status");
+  var video = document.getElementById("scanner-video");
+  status.textContent = "";
+  overlay.style.display = "flex";
+
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+    .then(function(stream) {
+      scannerStream = stream;
+      video.srcObject = stream;
+      video.play();
+      scannerActive = true;
+      requestAnimationFrame(scanFrame);
+    })
+    .catch(function(error) {
+      console.error(error);
+      status.textContent = "Unable to access camera. Please allow camera access.";
+    });
+}
+
+function stopScanner() {
+  scannerActive = false;
+  var overlay = document.getElementById("scanner-overlay");
+  overlay.style.display = "none";
+  if (scannerStream) {
+    scannerStream.getTracks().forEach(function(track) {
+      track.stop();
+    });
+    scannerStream = null;
+  }
+}
+
+function scanFrame() {
+  if (!scannerActive) return;
+  var video = document.getElementById("scanner-video");
+  var canvas = document.getElementById("scanner-canvas");
+  var status = document.getElementById("scanner-status");
+
+  if (video.readyState === video.HAVE_ENOUGH_DATA) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    var context = canvas.getContext("2d");
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    var code = jsQR(imageData.data, imageData.width, imageData.height);
+    if (code && code.data) {
+      stopScanner();
+      document.getElementById("code-input").value = code.data.trim();
+      joinRoom();
+      return;
+    }
+  }
+
+  requestAnimationFrame(scanFrame);
 }
 
 function showJoinScreen() {
